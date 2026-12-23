@@ -5,6 +5,8 @@ templates:
   bin/ctl.erb: bin/ctl
   env.erb: env
   ca_certs.pem.erb: config/certs/ca.pem
+  tls_cert.pem.erb: config/tls/cert.pem
+  tls_key.pem.erb: config/tls/key.pem
 
 packages:
 - scheduler
@@ -25,6 +27,12 @@ properties:
   scheduler.skip_ssl_validation:
     description: "Do not verify the certificates of the CF API and UAA. This puts the client secret, the users' tokens and the scheduler's access control at risk; use it for testing only. Scheduled HTTP calls are always verified"
     default: false
+  scheduler.tls.certificate:
+    description: "PEM certificate to serve the API with, followed by any intermediate certificates. With it, the scheduler accepts TLS connections only, so register its route with tls_port. Without it, the scheduler serves plain HTTP. Requires scheduler.tls.private_key"
+    default: ""
+  scheduler.tls.private_key:
+    description: "PEM private key of scheduler.tls.certificate"
+    default: ""
   scheduler.postgres.uri:
     description: "Postgres URI (eg. postgres://user:pass@host:port/db...)"
   scheduler.workers:
