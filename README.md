@@ -77,6 +77,8 @@ bosh upload-release https://github.com/cloudfoundry-community/ocf-scheduler-bosh
 
 #### Certificates
 
+This section needs a scheduler release after 2.3.2, and a cf CLI plugin after 2.0.0 for the smoke tests. Earlier ones do not verify certificates.
+
 The scheduler verifies the certificates of the CF API, of UAA, and of the servers that scheduled HTTP calls go to. It trusts the CAs that the VM trusts. If a private CA signed any of these certificates, put that CA in `scheduler.ca_certs` before you deploy:
 
 ```yaml
