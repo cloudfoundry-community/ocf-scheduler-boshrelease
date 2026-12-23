@@ -41,44 +41,61 @@ render() {
 # the value in YAML, which JSON is a subset of
 yaml() { ruby -rjson -e 'puts JSON.generate(ARGV.size == 1 ? ARGV[0] : ARGV)' -- "$@"; }
 
+# value <rendered env> <variable>: what the variable holds once the file is sourced
+value() { env -i bash -c 'source /dev/stdin <<<"$1"; printf %s "${!2}"' _ "$1" "$2" 2>&1; }
+
 lines() { grep -cFx -- "$1" <<<"$2"; }
 
 PEM=$'-----BEGIN CERTIFICATE-----\nTUlJ\n-----END CERTIFICATE-----'
 
 env="$(render scheduler env)"
-check "scheduler verifies by default" "1" "$(lines 'export SCHEDULER_SKIP_SSL_VALIDATION="false"' "${env}")"
-check "scheduler loads the system CAs and its own folder" "1" \
-  "$(lines 'export SSL_CERT_DIR="/etc/ssl/certs:/var/vcap/jobs/scheduler/config/certs"' "${env}")"
+check "scheduler verifies by default" "false" "$(value "${env}" SCHEDULER_SKIP_SSL_VALIDATION)"
+check "scheduler loads the system CAs and its own folder" "/etc/ssl/certs:/var/vcap/jobs/scheduler/config/certs" \
+  "$(value "${env}" SSL_CERT_DIR)"
 env="$(render scheduler env scheduler.skip_ssl_validation=true)"
-check "scheduler skips when asked" "1" "$(lines 'export SCHEDULER_SKIP_SSL_VALIDATION="true"' "${env}")"
+check "scheduler skips when asked" "true" "$(value "${env}" SCHEDULER_SKIP_SSL_VALIDATION)"
 check "rendered scheduler env is valid bash" "0" "$(bash -n <<<"${env}" >/dev/null 2>&1; echo $?)"
 
 env="$(render smoke-tests env)"
-check "smoke tests verify by default" "1" "$(lines 'export CF_SKIP_SSL_VALIDATION="false"' "${env}")"
-check "smoke tests load the system CAs and their own folder" "1" \
-  "$(lines 'export SSL_CERT_DIR="/etc/ssl/certs:/var/vcap/jobs/smoke-tests/config/certs"' "${env}")"
+check "smoke tests verify by default" "false" "$(value "${env}" CF_SKIP_SSL_VALIDATION)"
+check "smoke tests load the system CAs and their own folder" "/etc/ssl/certs:/var/vcap/jobs/smoke-tests/config/certs" \
+  "$(value "${env}" SSL_CERT_DIR)"
 env="$(render smoke-tests env cf.skip_ssl_validation=true)"
-check "smoke tests skip when asked" "1" "$(lines 'export CF_SKIP_SSL_VALIDATION="true"' "${env}")"
+check "smoke tests skip when asked" "true" "$(value "${env}" CF_SKIP_SSL_VALIDATION)"
 
 check "scheduler CA file holds the CA" "${PEM}" "$(render scheduler config/certs/ca.pem scheduler.ca_certs="$(yaml "${PEM}")")"
 check "scheduler CA file is empty by default" "" "$(render scheduler config/certs/ca.pem)"
 check "smoke tests CA file holds the CA" "${PEM}" "$(render smoke-tests config/certs/ca.pem cf.ca_certs="$(yaml "${PEM}")")"
 check "smoke tests CA file is empty by default" "" "$(render smoke-tests config/certs/ca.pem)"
 
+# A secret reaches the program as it was written, and runs nothing.
+odd='a$HOME`id`$(id)\\"x'"'"' y'
+for setting in "scheduler scheduler.uaa.client_secret CLIENT_SECRET" \
+  "scheduler scheduler.postgres.uri DATABASE_URL" "smoke-tests cf.password CF_PASSWORD"; do
+  read -r job property variable <<<"${setting}"
+  check "${job} passes ${property} on unchanged" "${odd}" \
+    "$(value "$(render "${job}" env "${property}=$(yaml "${odd}")")" "${variable}")"
+done
+
+key="$(ruby -ropenssl -e 'puts OpenSSL::PKey::RSA.new(2048).to_pem')"
 for setting in "scheduler scheduler" "smoke-tests cf"; do
   read -r job prefix <<<"${setting}"
   check "${job} CA file holds every CA of a list" "${PEM}"$'\n'"${PEM}" \
     "$(render "${job}" config/certs/ca.pem "${prefix}.ca_certs=$(yaml "${PEM}" "${PEM}")")"
-  for bad in "not a certificate" "${PEM//$'\n'/ }" "${PEM//$'\n'/\\n}" "  ${PEM//$'\n'/$'\n'  }" "${PEM}${PEM}"; do
+  for bad in "not a certificate" "${PEM//$'\n'/ }" "${PEM//$'\n'/\\n}" "  ${PEM//$'\n'/$'\n'  }" "${PEM}${PEM}" "${PEM/$'\n'-----END/-----END}" "${PEM%%$'\n'-----END*}"; do
     check "${job} refuses CAs that would be ignored: ${bad:0:40}" "render failed" \
       "$(render "${job}" config/certs/ca.pem "${prefix}.ca_certs=$(yaml "${bad}")")"
   done
+  check "${job} refuses a CA with its key" "render failed" \
+    "$(render "${job}" config/certs/ca.pem "${prefix}.ca_certs=$(yaml "${PEM}"$'\n'"${key}")" | tail -1)"
+  check "${job} refuses a whole certificate variable" "render failed" \
+    "$(render "${job}" config/certs/ca.pem "${prefix}.ca_certs={certificate: $(yaml "${PEM}"), other: x}" | tail -1)"
   for bad in '"True"' '"yes"' 1 '"$(id)"' '[true]'; do
     check "${job} refuses skip_ssl_validation: ${bad}" "render failed" \
       "$(render "${job}" env "${prefix}.skip_ssl_validation=${bad}" | tail -1)"
   done
   check "${job} accepts skip_ssl_validation as text" "1" \
-    "$(render "${job}" env "${prefix}.skip_ssl_validation=\"true\"" | grep -c 'SKIP_SSL_VALIDATION="true"')"
+    "$(render "${job}" env "${prefix}.skip_ssl_validation=\"true\"" | grep -cE "SKIP_SSL_VALIDATION=[\"']?true")"
 done
 
 # target <value of CF_SKIP_SSL_VALIDATION>: the cf api command that run makes
