@@ -68,6 +68,20 @@ check "scheduler CA file is empty by default" "" "$(render scheduler config/cert
 check "smoke tests CA file holds the CA" "${PEM}" "$(render smoke-tests config/certs/ca.pem cf.ca_certs="$(yaml "${PEM}")")"
 check "smoke tests CA file is empty by default" "" "$(render smoke-tests config/certs/ca.pem)"
 
+# The scheduler serves its API over TLS when it is given a certificate and key.
+# Both are kept out of the folder of trusted CAs.
+pair=("scheduler.tls.certificate=$(yaml "${PEM}")" "scheduler.tls.private_key=$(yaml "the key")")
+env="$(render scheduler env "${pair[@]}")"
+check "scheduler gets the certificate file" "/var/vcap/jobs/scheduler/config/tls/cert.pem" "$(value "${env}" SCHEDULER_TLS_CERT_FILE)"
+check "scheduler gets the key file" "/var/vcap/jobs/scheduler/config/tls/key.pem" "$(value "${env}" SCHEDULER_TLS_KEY_FILE)"
+check "the certificate file holds the certificate" "${PEM}" "$(render scheduler config/tls/cert.pem "${pair[@]}")"
+check "the key file holds the key" "the key" "$(render scheduler config/tls/key.pem "${pair[@]}")"
+check "scheduler serves plain HTTP by default" "0" "$(render scheduler env | grep -c SCHEDULER_TLS)"
+check "the default leaves both files empty" "" "$(render scheduler config/tls/cert.pem)$(render scheduler config/tls/key.pem)"
+for one in "${pair[@]}"; do
+  check "scheduler refuses ${one%%=*} alone" "render failed" "$(render scheduler env "${one}" | tail -1)"
+done
+
 # A secret reaches the program as it was written, and runs nothing.
 odd='a$HOME`id`$(id)\\"x'"'"' y'
 for setting in "scheduler scheduler.uaa.client_secret CLIENT_SECRET" \

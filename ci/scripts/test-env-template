@@ -38,6 +38,8 @@ render() {
         "scheduler.log_level" => "info",
         "scheduler.min_interval" => "",
         "scheduler.skip_ssl_validation" => false,
+        "scheduler.tls.certificate" => "",
+        "scheduler.tls.private_key" => "",
         "scheduler.broker.enabled" => ARGV[1] == "true",
         "scheduler.broker.username" => "scheduler-broker",
         "scheduler.broker.password" => "pw",

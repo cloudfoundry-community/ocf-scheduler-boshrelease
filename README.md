@@ -55,6 +55,8 @@ bosh upload-release https://github.com/cloudfoundry-community/ocf-scheduler-bosh
 | `scheduler.cf.api` | Yes | | Cloud Foundry API endpoint |
 | `scheduler.ca_certs` | No | | PEM certificates of extra CAs to trust. See [Certificates](#certificates) |
 | `scheduler.skip_ssl_validation` | No | `false` | Do not verify the certificates of the CF API and UAA |
+| `scheduler.tls.certificate` | No | | PEM certificate to serve the API with. See [Serving over TLS](#serving-over-tls) |
+| `scheduler.tls.private_key` | With the certificate | | PEM private key of that certificate |
 | `scheduler.postgres.uri` | Yes | | PostgreSQL connection URI (`postgres://user:pass@host:port/db`) |
 | `scheduler.workers` | No | `20` | Number of scheduling workers |
 | `scheduler.broker.enabled` | No | `false` | Serve the Open Service Broker API under `/v2` |
@@ -98,6 +100,32 @@ The scheduler trusts these CAs for every host it connects to, and also for the d
 `scheduler.skip_ssl_validation: true` turns verification off for the CF API and UAA. Scheduled calls are still verified. Use it for testing only: someone on the network between the scheduler and those servers can then read the users' tokens and the client secret, which can give admin access to all of Cloud Foundry. They can also pose as UAA to get in as an admin.
 
 The `smoke-tests` errand has the same two settings, `cf.ca_certs` and `cf.skip_ssl_validation`. Its skip setting covers every connection that the tests make with the cf CLI. It logs in as a CF admin, so skipping verification puts that password at risk.
+
+#### Serving over TLS
+
+This section needs a scheduler release after 2.3.2.
+
+By default the scheduler serves plain HTTP on port 8000, so the router sends users' tokens and the broker password to it unencrypted. To encrypt that connection, give the scheduler a certificate and its key, and register its route with `tls_port`:
+
+```yaml
+# scheduler job
+scheduler:
+  tls:
+    certificate: ((scheduler_tls.certificate))
+    private_key: ((scheduler_tls.private_key))
+
+# route_registrar job
+route_registrar:
+  routes:
+  - name: scheduler
+    tls_port: 8000
+    server_cert_domain_san: scheduler.system.example.com
+    registration_interval: 10s
+    uris:
+    - scheduler.system.example.com
+```
+
+The certificate must carry the name in `server_cert_domain_san`, and the router must trust the CA that signed it, through `router.ca_certs` or its VM. Otherwise the router answers 526. Change both jobs in the same deploy: with a certificate the scheduler refuses plain HTTP, so a route that still uses `port` stops working.
 
 ### Running Smoke Tests
 
