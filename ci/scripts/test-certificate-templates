@@ -91,6 +91,14 @@ target() {
 check "smoke tests target the API with verification" "cf api https://api.example.com" "$(target false)"
 check "smoke tests target the API without it when asked" \
   "cf api https://api.example.com --skip-ssl-validation" "$(target true)"
+
+# cf auth reads the login from the environment, so the password stays off the
+# command line, where other processes can read it.
+login="$(render smoke-tests bin/run | sed -n '/^# do auth$/,/^# target org$/p')"
+check "smoke tests give cf auth no arguments" "cf auth 0" \
+  "$(bash -c 'cf() { echo "cf $1 $(($# - 1))"; }; eval "$0"' "${login}")"
+check "smoke tests export the login" "2" \
+  "$(render smoke-tests env | grep -cE '^export CF_(USERNAME|PASSWORD)=')"
 check "rendered run is valid bash" "0" "$(render smoke-tests bin/run | bash -n >/dev/null 2>&1; echo $?)"
 
 echo

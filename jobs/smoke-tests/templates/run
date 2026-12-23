@@ -24,7 +24,8 @@ fi
 cf api "${CF_ENDPOINT}" "${skip_ssl[@]}"
 
 # do auth
-cf auth "${CF_USERNAME}" "${CF_PASSWORD}"
+# cf reads CF_USERNAME and CF_PASSWORD from the environment
+cf auth
 
 # target org
 
@@ -38,8 +39,6 @@ cf create-space "${CF_SPACE}" -o "${CF_ORGANIZATION}"
 cf target -s "${CF_SPACE}"
 
 ## TESTS
-
-#cf login -a "$CF_ENDPOINT" -u "$CF_USERNAME" -p "$CF_PASSWORD" -o "$CF_ORGANIZATION" -s "$CF_SPACE" --skip-ssl-validation
 
 echo "==="
 echo "Setting up CF CLI plugin..."
