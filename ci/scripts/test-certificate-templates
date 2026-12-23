@@ -24,20 +24,22 @@ check() {  # check <description> <expected> <actual>
   fi
 }
 
-# render <job> <rendered path> [<property>=<value>...]
+# render <job> <rendered path> [<property>=<YAML value>...]
 render() {
   ruby -rerb -ryaml -e '
     dir, target, *given = ARGV
     SPEC = YAML.load_file("#{dir}/spec")
-    GIVEN = given.to_h { |pair| pair.split("=", 2) }
+    GIVEN = given.to_h { |pair| pair.split("=", 2) }.transform_values { |v| YAML.safe_load(v) }
     def p(name)
       property = SPEC["properties"].fetch(name)
       GIVEN.fetch(name) { property.fetch("default", "placeholder") }
     end
     source = SPEC["templates"].key(target) or abort "no template renders #{target}"
     puts ERB.new(File.read("#{dir}/templates/#{source}"), trim_mode: "-").result(binding)
-  ' "${JOBS}/$1" "${@:2}" || echo "render failed"
+  ' "${JOBS}/$1" "${@:2}" 2>/dev/null || echo "render failed"
 }
+# the value in YAML, which JSON is a subset of
+yaml() { ruby -rjson -e 'puts JSON.generate(ARGV.size == 1 ? ARGV[0] : ARGV)' -- "$@"; }
 
 lines() { grep -cFx -- "$1" <<<"$2"; }
 
@@ -58,10 +60,26 @@ check "smoke tests load the system CAs and their own folder" "1" \
 env="$(render smoke-tests env cf.skip_ssl_validation=true)"
 check "smoke tests skip when asked" "1" "$(lines 'export CF_SKIP_SSL_VALIDATION="true"' "${env}")"
 
-check "scheduler CA file holds the CA" "${PEM}" "$(render scheduler config/certs/ca.pem scheduler.ca_certs="${PEM}")"
+check "scheduler CA file holds the CA" "${PEM}" "$(render scheduler config/certs/ca.pem scheduler.ca_certs="$(yaml "${PEM}")")"
 check "scheduler CA file is empty by default" "" "$(render scheduler config/certs/ca.pem)"
-check "smoke tests CA file holds the CA" "${PEM}" "$(render smoke-tests config/certs/ca.pem cf.ca_certs="${PEM}")"
+check "smoke tests CA file holds the CA" "${PEM}" "$(render smoke-tests config/certs/ca.pem cf.ca_certs="$(yaml "${PEM}")")"
 check "smoke tests CA file is empty by default" "" "$(render smoke-tests config/certs/ca.pem)"
+
+for setting in "scheduler scheduler" "smoke-tests cf"; do
+  read -r job prefix <<<"${setting}"
+  check "${job} CA file holds every CA of a list" "${PEM}"$'\n'"${PEM}" \
+    "$(render "${job}" config/certs/ca.pem "${prefix}.ca_certs=$(yaml "${PEM}" "${PEM}")")"
+  for bad in "not a certificate" "${PEM//$'\n'/ }" "${PEM//$'\n'/\\n}" "  ${PEM//$'\n'/$'\n'  }" "${PEM}${PEM}"; do
+    check "${job} refuses CAs that would be ignored: ${bad:0:40}" "render failed" \
+      "$(render "${job}" config/certs/ca.pem "${prefix}.ca_certs=$(yaml "${bad}")")"
+  done
+  for bad in '"True"' '"yes"' 1 '"$(id)"' '[true]'; do
+    check "${job} refuses skip_ssl_validation: ${bad}" "render failed" \
+      "$(render "${job}" env "${prefix}.skip_ssl_validation=${bad}" | tail -1)"
+  done
+  check "${job} accepts skip_ssl_validation as text" "1" \
+    "$(render "${job}" env "${prefix}.skip_ssl_validation=\"true\"" | grep -c 'SKIP_SSL_VALIDATION="true"')"
+done
 
 # target <value of CF_SKIP_SSL_VALIDATION>: the cf api command that run makes
 target() {

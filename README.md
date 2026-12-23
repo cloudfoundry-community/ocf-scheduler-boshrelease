@@ -72,7 +72,7 @@ bosh upload-release https://github.com/cloudfoundry-community/ocf-scheduler-bosh
 | `cf.password` | Yes | CF admin password |
 | `cf.organization` | Yes | CF organization for test space |
 | `cf.space` | Yes | CF space (a temporary sub-space is created) |
-| `cf.ca_certs` | No | PEM certificates of extra CAs to trust |
+| `cf.ca_certs` | No | PEM certificates of extra CAs to trust, as one text or a list |
 | `cf.skip_ssl_validation` | No | Do not verify the certificates of the CF API and UAA. Defaults to `false` |
 
 #### Certificates
@@ -87,11 +87,15 @@ scheduler:
     -----END CERTIFICATE-----
 ```
 
-Without it, the scheduler stops at startup when it cannot verify the CF API, and answers requests with 401 when it cannot verify UAA.
+Without it, the scheduler stops at startup when it cannot verify the CF API, answers requests with 401 when it cannot verify UAA, and fails the scheduled calls it cannot verify.
 
-`scheduler.skip_ssl_validation: true` turns verification off for the CF API and UAA. Scheduled calls are still verified.
+**Before you upgrade:** earlier releases did not verify any of these certificates. Scheduled calls to a server with a private, expired, or wrong-name certificate worked, and now fail. `scheduler.ca_certs` helps with a private CA only; the other certificates have to be replaced.
 
-The `smoke-tests` errand has the same two settings, `cf.ca_certs` and `cf.skip_ssl_validation`.
+The scheduler trusts these CAs for every host it connects to, and also for the database when `scheduler.postgres.uri` asks for a verified certificate. Whoever holds the key of such a CA can impersonate any of those servers, so add only CAs that you trust that far.
+
+`scheduler.skip_ssl_validation: true` turns verification off for the CF API and UAA. Scheduled calls are still verified. Use it for testing only: someone on the network between the scheduler and those servers can then read the client secret and the users' tokens, and can pose as UAA to get in as an admin.
+
+The `smoke-tests` errand has the same two settings, `cf.ca_certs` and `cf.skip_ssl_validation`. It logs in as a CF admin, so skipping verification puts that password at risk.
 
 ### Running Smoke Tests
 
