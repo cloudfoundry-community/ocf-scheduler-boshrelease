@@ -17,7 +17,11 @@ export CF_SPACE="scheduler-smoke-tests-$(date +"%Y-%m-%dT%H:%M:%S")"
 ## SETUP
 
 # set the API
-cf api "${CF_ENDPOINT}" --skip-ssl-validation
+skip_ssl=()
+if [[ "${CF_SKIP_SSL_VALIDATION}" == "true" ]]; then
+  skip_ssl=(--skip-ssl-validation)
+fi
+cf api "${CF_ENDPOINT}" "${skip_ssl[@]}"
 
 # do auth
 cf auth "${CF_USERNAME}" "${CF_PASSWORD}"

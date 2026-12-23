@@ -1,0 +1,83 @@
+#!/bin/bash
+#
+# ci/scripts/test-certificate-templates
+#
+# Both jobs verify the CF certificates unless the operator turns that off,
+# and trust an extra CA when one is given. The scheduler and the cf CLI
+# are Go programs: on Linux they load every file in SSL_CERT_DIR along
+# with the system CAs.
+# Runs offline: the templates are rendered with ERB, with the defaults in
+# the job spec, and inspected as text.
+
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+JOBS="${HERE}/../../jobs"
+fails=0
+
+check() {  # check <description> <expected> <actual>
+  if [[ "$2" == "$3" ]]; then
+    echo "ok   - $1"
+  else
+    echo "FAIL - $1: expected '$2', got '$3'"
+    fails=$((fails + 1))
+  fi
+}
+
+# render <job> <rendered path> [<property>=<value>...]
+render() {
+  ruby -rerb -ryaml -e '
+    dir, target, *given = ARGV
+    SPEC = YAML.load_file("#{dir}/spec")
+    GIVEN = given.to_h { |pair| pair.split("=", 2) }
+    def p(name)
+      property = SPEC["properties"].fetch(name)
+      GIVEN.fetch(name) { property.fetch("default", "placeholder") }
+    end
+    source = SPEC["templates"].key(target) or abort "no template renders #{target}"
+    puts ERB.new(File.read("#{dir}/templates/#{source}"), trim_mode: "-").result(binding)
+  ' "${JOBS}/$1" "${@:2}" || echo "render failed"
+}
+
+lines() { grep -cFx -- "$1" <<<"$2"; }
+
+PEM=$'-----BEGIN CERTIFICATE-----\nTUlJ\n-----END CERTIFICATE-----'
+
+env="$(render scheduler env)"
+check "scheduler verifies by default" "1" "$(lines 'export SCHEDULER_SKIP_SSL_VALIDATION="false"' "${env}")"
+check "scheduler loads the system CAs and its own folder" "1" \
+  "$(lines 'export SSL_CERT_DIR="/etc/ssl/certs:/var/vcap/jobs/scheduler/config/certs"' "${env}")"
+env="$(render scheduler env scheduler.skip_ssl_validation=true)"
+check "scheduler skips when asked" "1" "$(lines 'export SCHEDULER_SKIP_SSL_VALIDATION="true"' "${env}")"
+check "rendered scheduler env is valid bash" "0" "$(bash -n <<<"${env}" >/dev/null 2>&1; echo $?)"
+
+env="$(render smoke-tests env)"
+check "smoke tests verify by default" "1" "$(lines 'export CF_SKIP_SSL_VALIDATION="false"' "${env}")"
+check "smoke tests load the system CAs and their own folder" "1" \
+  "$(lines 'export SSL_CERT_DIR="/etc/ssl/certs:/var/vcap/jobs/smoke-tests/config/certs"' "${env}")"
+env="$(render smoke-tests env cf.skip_ssl_validation=true)"
+check "smoke tests skip when asked" "1" "$(lines 'export CF_SKIP_SSL_VALIDATION="true"' "${env}")"
+
+check "scheduler CA file holds the CA" "${PEM}" "$(render scheduler config/certs/ca.pem scheduler.ca_certs="${PEM}")"
+check "scheduler CA file is empty by default" "" "$(render scheduler config/certs/ca.pem)"
+check "smoke tests CA file holds the CA" "${PEM}" "$(render smoke-tests config/certs/ca.pem cf.ca_certs="${PEM}")"
+check "smoke tests CA file is empty by default" "" "$(render smoke-tests config/certs/ca.pem)"
+
+# target <value of CF_SKIP_SSL_VALIDATION>: the cf api command that run makes
+target() {
+  local script
+  script="$(render smoke-tests bin/run | sed -n '/^# set the API$/,/^# do auth$/p')"
+  CF_ENDPOINT=https://api.example.com CF_SKIP_SSL_VALIDATION="$1" \
+    bash -c 'cf() { echo "cf $*"; }; eval "$0"' "${script}"
+}
+check "smoke tests target the API with verification" "cf api https://api.example.com" "$(target false)"
+check "smoke tests target the API without it when asked" \
+  "cf api https://api.example.com --skip-ssl-validation" "$(target true)"
+check "rendered run is valid bash" "0" "$(render smoke-tests bin/run | bash -n >/dev/null 2>&1; echo $?)"
+
+echo
+if (( fails > 0 )); then
+  echo "${fails} test(s) failed"
+  exit 1
+fi
+echo "all tests passed"

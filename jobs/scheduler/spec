@@ -4,6 +4,7 @@ name: scheduler
 templates: 
   bin/ctl.erb: bin/ctl
   env.erb: env
+  ca_certs.pem.erb: config/certs/ca.pem
 
 packages:
 - scheduler
@@ -18,6 +19,12 @@ properties:
     description: "Scheduler for OCF UAA Endpoint"
   scheduler.cf.api:
     description: "Target CF API Endpoint"
+  scheduler.ca_certs:
+    description: "PEM certificates of extra CAs to trust, along with the VM's own, for the CF API, UAA, and scheduled HTTP calls"
+    default: ""
+  scheduler.skip_ssl_validation:
+    description: "Do not verify the certificates of the CF API and UAA. Scheduled HTTP calls are always verified"
+    default: false
   scheduler.postgres.uri:
     description: "Postgres URI (eg. postgres://user:pass@host:port/db...)"
   scheduler.workers:
