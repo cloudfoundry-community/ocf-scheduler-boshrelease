@@ -89,7 +89,7 @@ scheduler:
 
 Without it, the scheduler stops at startup when it cannot verify the CF API, answers requests with 401 when it cannot verify UAA, and fails the scheduled calls it cannot verify.
 
-**Before you upgrade:** earlier releases did not verify any of these certificates. Scheduled calls to a server with a private, expired, or wrong-name certificate worked, and now fail. `scheduler.ca_certs` helps with a private CA only; the other certificates have to be replaced. A call that is redirected from `https` to `http` also fails now, because its `Authorization` header would be sent without encryption. If you escaped `$`, a quote, a backquote, or a backslash in a property for the shell, remove the escaping: properties now reach the scheduler as you write them.
+**Before you upgrade:** earlier releases did not verify any of these certificates. Scheduled calls to a server with a private, expired, or wrong-name certificate worked, and now fail. `scheduler.ca_certs` helps with a private CA only; the other certificates have to be replaced. A call that is redirected from `https` to `http` also fails now, because its `Authorization` header would be sent without encryption. If you escaped `$`, a quote, a backquote, or a backslash in a property for the shell, remove the escaping: properties of both jobs now reach the programs as you write them.
 
 The scheduler trusts these CAs for every host it connects to, and also for the database when `scheduler.postgres.uri` asks for a verified certificate. Whoever holds the key of such a CA can impersonate any of those servers, so add only CAs that you trust that far.
 

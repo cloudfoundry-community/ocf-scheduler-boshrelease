@@ -77,6 +77,11 @@ for setting in "scheduler scheduler.uaa.client_secret CLIENT_SECRET" \
     "$(value "$(render "${job}" env "${property}=$(yaml "${odd}")")" "${variable}")"
 done
 
+for job in scheduler smoke-tests; do
+  check "${job} escapes every property for the shell" "0" \
+    "$(grep -cE '<%= *p\(' "${JOBS}/${job}/templates/env.erb")"
+done
+
 key="$(ruby -ropenssl -e 'puts OpenSSL::PKey::RSA.new(2048).to_pem')"
 for setting in "scheduler scheduler" "smoke-tests cf"; do
   read -r job prefix <<<"${setting}"
