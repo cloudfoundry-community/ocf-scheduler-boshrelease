@@ -5,6 +5,7 @@ lifecycle: errand
 templates:
   run: bin/run
   env.erb: env
+  ca_certs.pem.erb: config/certs/ca.pem
 
 packages:
 - smoke-tests
@@ -15,6 +16,12 @@ packages:
 properties: 
   cf.api:
     description: "Target CF API Endpoint"
+  cf.ca_certs:
+    description: "PEM certificates of extra CAs to trust, along with the VM's own"
+    default: ""
+  cf.skip_ssl_validation:
+    description: "Do not verify the certificates of the CF API and UAA"
+    default: false
   cf.username:
     description: "Target CF Username"
   cf.password:

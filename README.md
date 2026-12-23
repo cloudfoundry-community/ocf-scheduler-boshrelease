@@ -53,6 +53,8 @@ bosh upload-release https://github.com/cloudfoundry-community/ocf-scheduler-bosh
 | `scheduler.uaa.client_secret` | Yes | | UAA client secret |
 | `scheduler.uaa.endpoint` | Yes | | UAA endpoint URL |
 | `scheduler.cf.api` | Yes | | Cloud Foundry API endpoint |
+| `scheduler.ca_certs` | No | | PEM certificates of extra CAs to trust. See [Certificates](#certificates) |
+| `scheduler.skip_ssl_validation` | No | `false` | Do not verify the certificates of the CF API and UAA |
 | `scheduler.postgres.uri` | Yes | | PostgreSQL connection URI (`postgres://user:pass@host:port/db`) |
 | `scheduler.workers` | No | `20` | Number of scheduling workers |
 | `scheduler.broker.enabled` | No | `false` | Serve the Open Service Broker API under `/v2` |
@@ -70,6 +72,26 @@ bosh upload-release https://github.com/cloudfoundry-community/ocf-scheduler-bosh
 | `cf.password` | Yes | CF admin password |
 | `cf.organization` | Yes | CF organization for test space |
 | `cf.space` | Yes | CF space (a temporary sub-space is created) |
+| `cf.ca_certs` | No | PEM certificates of extra CAs to trust |
+| `cf.skip_ssl_validation` | No | Do not verify the certificates of the CF API and UAA. Defaults to `false` |
+
+#### Certificates
+
+The scheduler verifies the certificates of the CF API, of UAA, and of the servers that scheduled HTTP calls go to. It trusts the CAs that the VM trusts. If a private CA signed any of these certificates, put that CA in `scheduler.ca_certs` before you deploy:
+
+```yaml
+scheduler:
+  ca_certs: |
+    -----BEGIN CERTIFICATE-----
+    ...
+    -----END CERTIFICATE-----
+```
+
+Without it, the scheduler stops at startup when it cannot verify the CF API, and answers requests with 401 when it cannot verify UAA.
+
+`scheduler.skip_ssl_validation: true` turns verification off for the CF API and UAA. Scheduled calls are still verified.
+
+The `smoke-tests` errand has the same two settings, `cf.ca_certs` and `cf.skip_ssl_validation`.
 
 ### Running Smoke Tests
 
