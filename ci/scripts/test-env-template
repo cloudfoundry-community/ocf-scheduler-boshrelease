@@ -21,6 +21,9 @@ check() {  # check <description> <expected> <actual>
   fi
 }
 
+# value <rendered env> <variable>: what the variable holds once the file is sourced
+value() { env -i bash -c 'source /dev/stdin <<<"$1"; printf %s "${!2}"' _ "$1" "$2" 2>&1; }
+
 # render <enabled> <require_binding>
 render() {
   ruby -rerb -e '
@@ -51,14 +54,14 @@ check "broker off renders no broker variables" "0" "$(grep -c 'SCHEDULER_BROKER'
 check "broker off still renders DATABASE_URL" "1" "$(grep -c '^export DATABASE_URL=' <<<"${off}")"
 
 on="$(render true false)"
-check "broker on exports the enabled flag" "1" "$(grep -c '^export SCHEDULER_BROKER_ENABLED="true"$' <<<"${on}")"
-check "broker on exports the username" "1" "$(grep -c '^export SCHEDULER_BROKER_USERNAME="scheduler-broker"$' <<<"${on}")"
-check "broker on exports the password" "1" "$(grep -c '^export SCHEDULER_BROKER_PASSWORD="pw"$' <<<"${on}")"
-check "broker on exports the API URL" "1" "$(grep -c '^export SCHEDULER_BROKER_API_URL="https://scheduler.example.com"$' <<<"${on}")"
-check "require_binding false is exported as false" "1" "$(grep -c '^export SCHEDULER_BROKER_REQUIRE_BINDING="false"$' <<<"${on}")"
+check "broker on exports the enabled flag" "true" "$(value "${on}" SCHEDULER_BROKER_ENABLED)"
+check "broker on exports the username" "scheduler-broker" "$(value "${on}" SCHEDULER_BROKER_USERNAME)"
+check "broker on exports the password" "pw" "$(value "${on}" SCHEDULER_BROKER_PASSWORD)"
+check "broker on exports the API URL" "https://scheduler.example.com" "$(value "${on}" SCHEDULER_BROKER_API_URL)"
+check "require_binding false is exported as false" "false" "$(value "${on}" SCHEDULER_BROKER_REQUIRE_BINDING)"
 
 bound="$(render true true)"
-check "require_binding true is exported as true" "1" "$(grep -c '^export SCHEDULER_BROKER_REQUIRE_BINDING="true"$' <<<"${bound}")"
+check "require_binding true is exported as true" "true" "$(value "${bound}" SCHEDULER_BROKER_REQUIRE_BINDING)"
 check "rendered env is valid bash" "0" "$(bash -n <<<"${bound}" >/dev/null 2>&1; echo $?)"
 
 echo
