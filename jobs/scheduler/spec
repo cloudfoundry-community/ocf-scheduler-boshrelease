@@ -20,10 +20,10 @@ properties:
   scheduler.cf.api:
     description: "Target CF API Endpoint"
   scheduler.ca_certs:
-    description: "PEM certificates of extra CAs to trust, along with the VM's own, for the CF API, UAA, and scheduled HTTP calls"
+    description: "PEM certificates of extra CAs to trust, as one text or a list. The scheduler trusts them along with the VM's own, for every host it connects to: the CF API, UAA, the servers of scheduled HTTP calls, and a database whose certificate it verifies"
     default: ""
   scheduler.skip_ssl_validation:
-    description: "Do not verify the certificates of the CF API and UAA. Scheduled HTTP calls are always verified"
+    description: "Do not verify the certificates of the CF API and UAA. This puts the client secret, the users' tokens and the scheduler's access control at risk; use it for testing only. Scheduled HTTP calls are always verified"
     default: false
   scheduler.postgres.uri:
     description: "Postgres URI (eg. postgres://user:pass@host:port/db...)"

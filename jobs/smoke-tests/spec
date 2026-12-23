@@ -17,10 +17,10 @@ properties:
   cf.api:
     description: "Target CF API Endpoint"
   cf.ca_certs:
-    description: "PEM certificates of extra CAs to trust, along with the VM's own"
+    description: "PEM certificates of extra CAs to trust, along with the VM's own, as one text or a list"
     default: ""
   cf.skip_ssl_validation:
-    description: "Do not verify the certificates of the CF API and UAA"
+    description: "Do not verify the certificates of the CF API and UAA. This puts the CF admin password at risk; use it for testing only"
     default: false
   cf.username:
     description: "Target CF Username"
