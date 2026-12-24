@@ -63,7 +63,7 @@ json() { spruce json "$1/manifests/test.yml"; }
 for script in update-manifest-release update-manifest-compiled-release; do
   d=$(mktemp -d)
   write_manifest "$d"
-  args=(test 2.1.0 https://example.com/test-2.1.0.tgz abc123)
+  args=(test 2.1.0 https://example.com/test-2.1.0.tgz sha256:abc123)
   [[ $script == update-manifest-compiled-release ]] && args+=(ubuntu-jammy 1.1298)
 
   run "$script" "$d" "${args[@]}"
@@ -74,7 +74,7 @@ for script in update-manifest-release update-manifest-compiled-release; do
   check "$script: comment below releases kept" \
     "1" "$(grep -c '^# stemcell comment$' "$d/manifests/test.yml")"
   check "$script: target release bumped" \
-    "2.1.0 abc123" "$(json "$d" | jq -r '.releases[] | select(.name=="test") | "\(.version) \(.sha1)"')"
+    "2.1.0 sha256:abc123" "$(json "$d" | jq -r '.releases[] | select(.name=="test") | "\(.version) \(.sha1)"')"
   check "$script: other release untouched" \
     "1.0.0" "$(json "$d" | jq -r '.releases[] | select(.name=="other").version')"
 

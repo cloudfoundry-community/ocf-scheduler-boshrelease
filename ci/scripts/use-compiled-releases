@@ -22,10 +22,10 @@ for release in "${releases[@]}"; do
   release_name=$( grep -E '^name: ' release.MF | awk '{print $2}' | tr -d "\"'" )
   release_version=$( grep -E '^version: ' release.MF | awk '{print $2}' | tr -d "\"'" )
   release_url=$(cat $release/url)
-  release_sha1=$(sha1sum $release/*.tgz | awk '{print $1}')
+  release_digest="sha256:$(sha256sum $release/*.tgz | awk '{print $1}')"
 
   pushd ${REPO_OUT}
-    ci/scripts/update-manifest-compiled-release $release_name $release_version $release_url $release_sha1 $STEMCELL_OS $STEMCELL_VERSION
+    ci/scripts/update-manifest-compiled-release $release_name $release_version $release_url $release_digest $STEMCELL_OS $STEMCELL_VERSION
   popd
 done
 
