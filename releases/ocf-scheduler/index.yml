@@ -37,4 +37,6 @@ builds:
     version: 0.1.3
   cfd3f896-32d9-48da-5b7f-8ff545093c46:
     version: 0.1.2
+  f7681351-df9e-4e6a-5670-d614229c3337:
+    version: 2.4.0
 format-version: "2"
