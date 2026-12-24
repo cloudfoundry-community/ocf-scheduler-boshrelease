@@ -68,6 +68,9 @@ instance_groups:
     release: ocf-scheduler
     properties:
       scheduler:
+        # Thunderdome's CF may use a private CA, and this throwaway
+        # deployment holds only placeholder credentials.
+        skip_ssl_validation: true
         cf:
           api: https://api.system.cf.thunderdome.lab.scalecf.net
         uaa:
