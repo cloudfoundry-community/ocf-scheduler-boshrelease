@@ -79,7 +79,7 @@ bosh upload-release https://github.com/cloudfoundry-community/ocf-scheduler-bosh
 
 #### Certificates
 
-This section needs a scheduler release after 2.3.2, and a cf CLI plugin after 2.0.0 for the smoke tests. Earlier ones do not verify certificates.
+This section needs release 2.4.0 or later of this BOSH release. Earlier ones do not verify certificates.
 
 The scheduler verifies the certificates of the CF API, of UAA, and of the servers that scheduled HTTP calls go to. It trusts the CAs that the VM trusts. If a private CA signed any of these certificates, put that CA in `scheduler.ca_certs` before you deploy:
 
@@ -93,7 +93,7 @@ scheduler:
 
 Without it, the scheduler stops at startup when it cannot verify the CF API, answers requests with 401 when it cannot verify UAA, and fails the scheduled calls it cannot verify.
 
-**Before you upgrade:** earlier releases did not verify any of these certificates. Scheduled calls to a server with a private, expired, or wrong-name certificate worked, and now fail. `scheduler.ca_certs` helps with a private CA only; the other certificates have to be replaced. A call that is redirected from `https` to `http` also fails now, because its `Authorization` header would be sent without encryption. If you escaped `$`, a quote, a backquote, or a backslash in a property for the shell, remove the escaping: properties of both jobs now reach the programs as you write them.
+**Before you upgrade:** earlier releases did not verify any of these certificates. Scheduled calls to a server with a private, expired, or wrong-name certificate worked, and now fail. `scheduler.ca_certs` helps with a private CA only; the other certificates have to be replaced. A call that is redirected from `https` to `http` on another host or port also fails now, because its `Authorization` header would be sent without encryption. If you escaped `$`, a quote, a backquote, or a backslash in a property for the shell, remove the escaping: properties of both jobs now reach the programs as you write them.
 
 The scheduler trusts these CAs for every host it connects to, and also for the database when `scheduler.postgres.uri` asks for a verified certificate. Whoever holds the key of such a CA can impersonate any of those servers, so add only CAs that you trust that far.
 
@@ -103,7 +103,7 @@ The `smoke-tests` errand has the same two settings, `cf.ca_certs` and `cf.skip_s
 
 #### Serving over TLS
 
-This section needs a scheduler release after 2.3.2.
+This section needs release 2.4.0 or later of this BOSH release.
 
 By default the scheduler serves plain HTTP on port 8000, so the router sends users' tokens and the broker password to it unencrypted. To encrypt that connection, give the scheduler a certificate and its key, and register its route with `tls_port`:
 
