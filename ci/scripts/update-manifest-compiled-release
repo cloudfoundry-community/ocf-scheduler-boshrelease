@@ -13,12 +13,12 @@ set -e
 NAME=$1
 VERSION=$2
 RELEASE_TGZ_URL=$3
-RELEASE_TGZ_SHA1=$4
+RELEASE_TGZ_DIGEST=$4
 STEMCELL_OS=$5
 STEMCELL_VERSION=$6
 
 if [[ "${STEMCELL_VERSION:-X}" == "X" ]]; then
-  echo "USAGE: update-manifest-release NAME VERSION URL SHA1 STEMCELL_OS STEMCELL_VERSION"
+  echo "USAGE: update-manifest-release NAME VERSION URL DIGEST STEMCELL_OS STEMCELL_VERSION"
   exit 1
 fi
 : ${REPO_ROOT:?required}
@@ -26,7 +26,7 @@ fi
 
 # So, this is a nested bash/spruce/jq combo.
 # What is happening here is that the "releases:" section of each deployment manifest
-# is being updated with the new version/sha1 for the release.
+# is being updated with the new version/digest for the release.
 #
 # We use "spruce json manifest.yml | jq '.releases'" to extract the existing releases array
 # and the '.releases | map(if .name == $name)' will modify a specific element of the array
@@ -42,9 +42,9 @@ fi
 function bump_version {
   manifest_path=$1
   releases_updated=$(spruce merge <<YAML
-releases: $(spruce json "$manifest_path" | jq --arg name $NAME --arg version $VERSION --arg url $RELEASE_TGZ_URL --arg sha1 $RELEASE_TGZ_SHA1 --arg stemcell_os $STEMCELL_OS --arg stemcell_version $STEMCELL_VERSION '.releases | map(
+releases: $(spruce json "$manifest_path" | jq --arg name $NAME --arg version $VERSION --arg url $RELEASE_TGZ_URL --arg digest $RELEASE_TGZ_DIGEST --arg stemcell_os $STEMCELL_OS --arg stemcell_version $STEMCELL_VERSION '.releases | map(
     if .name == $name
-    then . + {"version":$version,"url":$url,"sha1":$sha1,"stemcell":{"os":$stemcell_os,"version":$stemcell_version}}
+    then . + {"version":$version,"url":$url,"sha1":$digest,"stemcell":{"os":$stemcell_os,"version":$stemcell_version}}
     else .
     end)'
 )

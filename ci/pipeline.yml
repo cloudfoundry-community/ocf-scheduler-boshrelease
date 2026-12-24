@@ -369,7 +369,7 @@ jobs:
       params:
         # Flat per-platform binaries, not tarballs, because
         # `cf install-plugin` needs each individually downloadable. The
-        # .sha1 sidecars are deliberately excluded.
+        # .sha256 sidecars are deliberately excluded.
         globs:
         - (( concat meta.source "-cf-plugin-*+linux.amd64" ))
         - (( concat meta.source "-cf-plugin-*+linux.arm64" ))

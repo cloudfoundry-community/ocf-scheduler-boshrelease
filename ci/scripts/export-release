@@ -68,4 +68,4 @@ bosh    export-release $RELEASE_NAME/$RELEASE_VERSION $STEMCELL_OS/$STEMCELL_VER
 
 mkdir -p compiled-release/compiled-releases/$RELEASE_NAME
 mv *.tgz compiled-release/compiled-releases/$RELEASE_NAME/$( echo *.tgz | sed "s/\.tgz$/-$( date -u +%Y%m%d%H%M%S ).tgz/" )
-sha1sum  compiled-release/compiled-releases/$RELEASE_NAME/*.tgz
+sha256sum  compiled-release/compiled-releases/$RELEASE_NAME/*.tgz

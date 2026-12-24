@@ -41,16 +41,14 @@ EOF
 }
 
 # Build a tarball matching the upstream scheduler layout:
-#   <os>-<arch>-<version>/{scheduler,tzlist} plus .sha1/.sha256 sidecars
+#   <os>-<arch>-<version>/{scheduler,tzlist} plus .sha256 sidecars
 mk_scheduler_tarball() {  # mk_scheduler_tarball <os> <arch> <version> <destdir>
   local os=$1 arch=$2 ver=$3 dest=$4 d
   d=$(mktemp -d)
   mkdir -p "$d/$os-$arch-$ver"
   printf '#!/bin/sh\necho scheduler\n' > "$d/$os-$arch-$ver/scheduler"
   printf '#!/bin/sh\necho tzlist\n'    > "$d/$os-$arch-$ver/tzlist"
-  : > "$d/$os-$arch-$ver/scheduler.sha1"
   : > "$d/$os-$arch-$ver/scheduler.sha256"
-  : > "$d/$os-$arch-$ver/tzlist.sha1"
   : > "$d/$os-$arch-$ver/tzlist.sha256"
   mkdir -p "$dest"
   (cd "$d" && tar -czf "$dest/ocf-scheduler-$os-$arch-$ver.tar.gz" "$os-$arch-$ver")
@@ -138,10 +136,10 @@ mk_plugin_binaries() {  # mk_plugin_binaries <version> <destdir>
   local p
   for p in linux.amd64 linux.arm64 darwin.amd64 darwin.arm64; do
     printf '#!/bin/sh\necho plugin\n' > "$dest/ocf-scheduler-cf-plugin-$ver+$p"
-    : > "$dest/ocf-scheduler-cf-plugin-$ver+$p.sha1"
+    : > "$dest/ocf-scheduler-cf-plugin-$ver+$p.sha256"
   done
   printf 'MZ\n' > "$dest/ocf-scheduler-cf-plugin-$ver+windows.amd64.exe"
-  : > "$dest/ocf-scheduler-cf-plugin-$ver+windows.amd64.sha1"
+  : > "$dest/ocf-scheduler-cf-plugin-$ver+windows.amd64.sha256"
 }
 
 test_plugin() {  # test_plugin <machine> <arch> <version>
@@ -156,9 +154,9 @@ test_plugin() {  # test_plugin <machine> <arch> <version>
   check "plugin binary installed ($machine)" "yes" \
         "$([[ -x "$install/bin/scheduler-cf-plugin" ]] && echo yes || echo no)"
   check "all platforms served ($machine)"    "5" \
-        "$(find "$install/dist" -type f ! -name '*.sha1' | wc -l | tr -d ' ')"
-  check "no sha1 sidecars served ($machine)" "0" \
-        "$(find "$install/dist" -name '*.sha1' | wc -l | tr -d ' ')"
+        "$(find "$install/dist" -type f ! -name '*.sha256' | wc -l | tr -d ' ')"
+  check "no sha256 sidecars served ($machine)" "0" \
+        "$(find "$install/dist" -name '*.sha256' | wc -l | tr -d ' ')"
   check "windows exe served ($machine)"      "1" \
         "$(find "$install/dist" -name '*+windows.amd64.exe' | wc -l | tr -d ' ')"
   rm -rf "$work" "$install"
