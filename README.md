@@ -133,6 +133,12 @@ The certificate must carry the name in `server_cert_domain_san`, and the router 
 bosh run-errand smoke-tests
 ```
 
+### Installing the CF CLI Plugin
+
+People create and schedule jobs and calls with the [OCF Scheduler plugin](https://github.com/cloudfoundry-community/ocf-scheduler-cf-plugin) for the cf CLI. Deploying this release does not install it on anyone's machine. Each person installs it on their own, as the plugin's README describes under [How to install](https://github.com/cloudfoundry-community/ocf-scheduler-cf-plugin#how-to-install).
+
+The release carries a copy of the plugin for the `smoke-tests` errand, which installs it on its own VM. The notes of each release name the version of that copy.
+
 ## Packages
 
 | Package | Contents |
