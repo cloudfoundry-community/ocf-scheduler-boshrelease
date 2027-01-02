@@ -20,3 +20,4 @@ releases/**/*.tgz
 rspec.xml
 *.iml
 pkg
+/bin

@@ -1,0 +1,6 @@
+# snippets.sha256 — vendored-snippet lifecycle manifest
+# origin: norman-abramovitz/GNUMakefile-Snippets
+# tree: snippets/
+
+# file: security.mk  rev: 1e90305c5e78f7eabad3f6976c14d569d910444e  tag: v-0.4.0  vendored: 2027-01-01
+52be01ad7511e3013c333ae50d7fec27c164e55f13800312b6e4730322031516  security.mk

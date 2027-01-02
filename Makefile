@@ -4,12 +4,23 @@
 # hand, by Concourse, and by GitHub Actions. All logic lives in
 # ci/scripts/blobs; these targets only pass arguments to it.
 
+.DEFAULT_GOAL := help
+
 include blobs.mk
 
-.PHONY: help test testflight-env blobs $(addprefix blobs-,$(UPSTREAMS))
+# 'make security' runs these scanners. trivy reads the Go modules in src.
+# Without the exit code trivy only prints what it finds.
+SECURITY_SCANS := trivy gitleaks
+export TRIVY_EXIT_CODE := 1
+include mk/snippets/security.mk
+
+.PHONY: help test vet dev-release testflight-env blobs $(addprefix blobs-,$(UPSTREAMS))
 
 help:
 	@echo "make test            run the test suites"
+	@echo "make vet             check and compile the acceptance tests"
+	@echo "make dev-release     build a development release"
+	@echo "make security        scan for vulnerabilities and secrets"
 	@echo "make testflight-env  report director facts (read-only)"
 	@echo "make blobs           bump every upstream to its latest release"
 	@echo
@@ -31,6 +42,15 @@ test:
 	./ci/scripts/test-ctl-template
 	./ci/scripts/test-env-template
 	./ci/scripts/test-certificate-templates
+	./ci/scripts/test-update-manifest-release
+
+# The acceptance tests need a Cloud Foundry; this only compiles them.
+vet:
+	cd src && go vet ./...
+
+# Downloads the blobs. Needs no credentials.
+dev-release:
+	bosh create-release --force
 
 # Read-only. Reports what manifests/ocf-scheduler.yml must be written
 # against, and what testflight injects on its own.
