@@ -110,10 +110,10 @@ jobs:
         AWS_SECRET_KEY:       (( grab meta.aws.secret ))
         MANIFEST_PATH:        (( concat "manifests/" meta.source ".yml" ))
         MANIFEST_VARS:        "--- {}"
-        MANIFEST_OP_PATHS:    (( grab meta.testflight.op_paths ))
-        TESTFLIGHT_VM_TYPE:   (( grab meta.testflight.vm_type ))
-        TESTFLIGHT_NETWORK:   (( grab meta.testflight.network ))
-        TESTFLIGHT_DISK_TYPE: (( grab meta.testflight.disk_type ))
+        MANIFEST_OP_PATHS:    (( grab meta.testflight.op_paths || "" ))
+        TESTFLIGHT_VM_TYPE:   (( grab meta.testflight.vm_type || "" ))
+        TESTFLIGHT_NETWORK:   (( grab meta.testflight.network || "" ))
+        TESTFLIGHT_DISK_TYPE: (( grab meta.testflight.disk_type || "" ))
 
 - name: rc
   public: true
