@@ -3,20 +3,21 @@ meta:
   name:    (( concat meta.source "-boshrelease" ))
   source:  ocf-scheduler
   release: OCF Scheduler Bosh Release
-  target:  pipes/cloudfoundry-community
-  url:     https://pipes.scalecf.com
+  target:  pipes-fivetwenty/cloudfoundry-community
+  url:     https://pipes.fivetwenty.io
 
   bosh:
-    url:      ((thunder-dome.url))
-    username: ((thunder-dome.username))
-    password: ((thunder-dome.password))
-    ca:       ((thunder-dome.ca-certificate))
+    url:      ((director.environment))
+    username: ((director.client))
+    password: ((director.client_secret))
+    ca:       ((director.ca_cert))
 
-  credhub:
-    url:      ((thunder-dome-credhub.url))
-    username: ((thunder-dome-credhub.username))
-    password: ((thunder-dome-credhub.password))
-    ca:       ((thunder-dome-credhub.ca-certificate))
+  testflight:
+    worker_tags: [thunderdome]   # only these workers reach the director
+    op_paths:    ci/ops/cf-stand-in.yml   # the lab has no Cloud Foundry yet
+    vm_type:     testflight
+    network:     testflight
+    disk_type:   testflight
 
   aws:
     bucket:   ((concat meta.source "-pipeline" ))
