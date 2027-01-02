@@ -64,7 +64,7 @@ jobs:
       image_resource:
         type: docker-image
         source:
-          repository: registry.ops.scalecf.net/genesis-community/concourse
+          repository: genesiscommunity/concourse
       inputs:
       - name: git
       run:
@@ -90,7 +90,7 @@ jobs:
       image_resource:
         type: docker-image
         source:
-          repository: registry.ops.scalecf.net/genesis-community/concourse
+          repository: genesiscommunity/concourse
       inputs:
       - name: git
       run:
@@ -132,7 +132,7 @@ jobs:
       image_resource:
         type: docker-image
         source:
-          repository: registry.ops.scalecf.net/genesis-community/concourse
+          repository: genesiscommunity/concourse
       inputs:
       - name: git
       run:
@@ -175,7 +175,7 @@ jobs:
       image_resource:
         type: docker-image
         source:
-          repository: registry.ops.scalecf.net/genesis-community/concourse
+          repository: genesiscommunity/concourse
       inputs:
       - name: version
       - name: git
@@ -235,7 +235,7 @@ jobs:
       image_resource:
         type: docker-image
         source:
-          repository: registry.ops.scalecf.net/genesis-community/concourse
+          repository: genesiscommunity/concourse
       inputs:
       - name: version
       - name: git
@@ -328,7 +328,7 @@ jobs:
       image_resource:
         type: docker-image
         source:
-          repository: registry.ops.scalecf.net/genesis-community/concourse
+          repository: genesiscommunity/concourse
       inputs:
       - name: git
       - name: (( grab meta.source ))
@@ -382,7 +382,7 @@ jobs:
       image_resource:
         type: docker-image
         source:
-          repository: registry.ops.scalecf.net/genesis-community/concourse
+          repository: genesiscommunity/concourse
       inputs:
       - name: git
       - name: (( concat meta.source "-cf-plugin" ))
