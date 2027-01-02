@@ -81,6 +81,7 @@ mkdir -p ${RELEASE_ROOT}/artifacts
 echo "v${VERSION}"                         > ${RELEASE_ROOT}/tag
 echo "v${VERSION}"                         > ${RELEASE_ROOT}/name
 mv ${REPO_OUT}/releases/*/*-${VERSION}.tgz   ${RELEASE_ROOT}/artifacts
+(cd ${RELEASE_ROOT}/artifacts && sha256sum ${RELEASE_NAME}-${VERSION}.tgz > ${RELEASE_NAME}-${VERSION}.tgz.sha256)
 mv ${REPO_OUT}/ci/release_notes.md           ${RELEASE_ROOT}/notes.md
 cat >> ${RELEASE_ROOT}/notes.md <<EOF
 
