@@ -18,19 +18,19 @@ ocf-scheduler-cf-plugin/ocf-scheduler-cf-plugin-2.1.1+windows.amd64.exe:
   size: 16778240
   object_id: 69510ccc-ecd4-415e-7610-25a79981bba9
   sha: sha256:075a53af52c9f6d52c24b39a37d87c7ee7ad1eb205564b12bfed4449b2569fc0
-ocf-scheduler/ocf-scheduler-darwin-amd64-2.4.0.tar.gz:
-  size: 11995475
-  object_id: 9c981f14-8f9e-4cd6-77db-9f66609d7720
-  sha: sha256:fa4f9e5e9998debdb8575af51747247e908c178218741733023e160521811eab
-ocf-scheduler/ocf-scheduler-darwin-arm64-2.4.0.tar.gz:
-  size: 11206739
-  object_id: 6166256b-7829-4b36-6c1f-36e492be1ff9
-  sha: sha256:b8d79521334cd435d383e86474a2dcc807d189ed29d70c1168276a26c3c16b07
-ocf-scheduler/ocf-scheduler-linux-amd64-2.4.0.tar.gz:
-  size: 11776577
-  object_id: fe03eaa2-44f6-417e-4335-fb7bb406e0fb
-  sha: sha256:b50c507ad31fb757d125132ff05c86ffb68d7df6e4ee637976530336f3fd405e
-ocf-scheduler/ocf-scheduler-linux-arm64-2.4.0.tar.gz:
-  size: 10747996
-  object_id: 0ff33c8f-615a-4eb7-6f0a-5b41c1504c62
-  sha: sha256:0aef5e2ae78509e2683db9af535138168635668624f98fe7e88a600ed913f5ca
+ocf-scheduler/ocf-scheduler-darwin-amd64-2.4.1.tar.gz:
+  size: 11899788
+  object_id: 09d506c6-75aa-4887-5db3-77b30b6ab5a4
+  sha: sha256:51552a4cd3ce9af3523132308dd0ade6d113c192ccabe27ce723e1e8b758b786
+ocf-scheduler/ocf-scheduler-darwin-arm64-2.4.1.tar.gz:
+  size: 11212032
+  object_id: 4d8f0e87-22f7-49b5-57d9-f688f7f95e21
+  sha: sha256:b8a62d9b3e999025f77a93c4ed5defd928f6406c3fc32e8d6a098fb35ef4988a
+ocf-scheduler/ocf-scheduler-linux-amd64-2.4.1.tar.gz:
+  size: 11786922
+  object_id: af2d175e-9c91-4321-6f7d-cd374556ab50
+  sha: sha256:42b09255940a602ae6dad74f914234d27aa6af76fbe74be8a0146bddb91b05c3
+ocf-scheduler/ocf-scheduler-linux-arm64-2.4.1.tar.gz:
+  size: 10751302
+  object_id: 88781137-81e8-4311-7b4a-6283c139956f
+  sha: sha256:b02f24acd1c1079b8b40a787ab9fc80bd98a348cbb42527ac81a902c003bc58f
