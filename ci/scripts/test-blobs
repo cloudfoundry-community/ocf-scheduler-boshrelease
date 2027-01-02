@@ -187,6 +187,39 @@ check "commit subject within 48 chars" "yes" \
   "$(cd "$box" && [ "$(git log -1 --format='%s' | wc -c)" -le 49 ] && echo yes || echo no)"
 rm -rf "$box"
 
+# Assets the release already holds are left alone: a new upload would only
+# give them new object ids, and the commit would start the pipeline again.
+record_assets() {  # record_assets <box> <version> [<with object ids: yes|no>]
+  local file sum
+  for file in "$1"/in/*"$2"*; do
+    sum=$(openssl dgst -sha256 "$file" | awk '{print $NF}')
+    echo "ocf-scheduler/$(basename "$file"):"
+    [[ "${3:-yes}" == "no" ]] || echo "  object_id: seeded"
+    echo "  sha: sha256:${sum}"
+  done > "$1/config/blobs.yml"
+}
+install_calls() {  # install_calls <box> -> number of bosh calls
+  ( cd "$1" && PATH="$1/stub:$PATH" BOSH_CALL_LOG="$1/calls" \
+      AWS_ACCESS_KEY=k AWS_SECRET_KEY=s \
+      "$BLOBS" install ocf-scheduler "$1/in" 2.0.1 ) >/dev/null 2>&1 || echo failed
+  grep -c . "$1/calls" 2>/dev/null || true
+}
+box=$(mk_sandbox)
+seed_scheduler_assets "$box/in" 2.0.1
+record_assets "$box" 2.0.1
+check "assets already held are not uploaded" "" "$(install_calls "$box" | grep -v '^0$')"
+echo changed > "$box/in/ocf-scheduler-linux-amd64-2.0.1.tar.gz"
+check "one changed asset is uploaded" "yes" \
+  "$([[ "$(install_calls "$box")" -gt 0 ]] && echo yes || echo no)"
+rm -rf "$box"
+
+box=$(mk_sandbox)
+seed_scheduler_assets "$box/in" 2.0.1
+record_assets "$box" 2.0.1 no
+check "an asset never uploaded is uploaded" "yes" \
+  "$([[ "$(install_calls "$box")" -gt 0 ]] && echo yes || echo no)"
+rm -rf "$box"
+
 # COMMIT=no lets a caller batch several bumps into one commit.
 box=$(mk_sandbox)
 seed_scheduler_assets "$box/in" 2.0.1
