@@ -1,0 +1,55 @@
+name: ocf-scheduler
+version: 2.4.1
+commit_hash: edf95ac
+uncommitted_changes: false
+jobs:
+- name: scheduler
+  version: 52f7086a4837cb6ba929fcd762558d1bc20ff7735bfe79f19ce59801f2979638
+  fingerprint: 52f7086a4837cb6ba929fcd762558d1bc20ff7735bfe79f19ce59801f2979638
+  sha1: sha256:0fa98338092812b577b476a50c523ac870e1978ee4666487efa0954f244ec9e6
+  packages:
+  - scheduler
+  - scheduler-cf-plugin
+- name: smoke-tests
+  version: 2b8717bbfdcfbe0d6194fde0507f5f517a36d3a9132b017f21dbc4d721f8151c
+  fingerprint: 2b8717bbfdcfbe0d6194fde0507f5f517a36d3a9132b017f21dbc4d721f8151c
+  sha1: sha256:f506f120996ccaadf3c7f7abc4df83bd727e756c156403ff44e92ad3ee5c09cf
+  packages:
+  - smoke-tests
+  - golang-1.27-linux
+  - cf-cli-8-linux
+  - scheduler-cf-plugin
+packages:
+- name: cf-cli-8-linux
+  version: afd6c74232fe4a51bcca5eb3e72821718fa2173f
+  fingerprint: afd6c74232fe4a51bcca5eb3e72821718fa2173f
+  sha1: 743ab1fb9b04aa50f0d62e66dddd1f9c3a97d4d2
+  dependencies: []
+- name: golang-1.27-linux
+  version: 4a5b3ef32c78d96b58195b90b0fd51789f48090991bef36ca5df0af1b3453544
+  fingerprint: 4a5b3ef32c78d96b58195b90b0fd51789f48090991bef36ca5df0af1b3453544
+  sha1: sha256:b61a499d93f11f51281eafcc64c22225dd3964b9e1e72cd6892c8bd9bf04b5b6
+  dependencies: []
+- name: scheduler
+  version: ed162395adfa86721313e2eaf5b824e74fe459d5c47dd1213beb160c811a6094
+  fingerprint: ed162395adfa86721313e2eaf5b824e74fe459d5c47dd1213beb160c811a6094
+  sha1: sha256:248c529f409ab123790e29f23d5c705ebe0051fc49179ea9e0e2d6c1e227bb18
+  dependencies: []
+- name: scheduler-cf-plugin
+  version: e02cc2f9f10c333884ebca4a11f813e80dc6f301d6a9eed5e85af869eb666704
+  fingerprint: e02cc2f9f10c333884ebca4a11f813e80dc6f301d6a9eed5e85af869eb666704
+  sha1: sha256:2e1699ba6f5df362e3d29a18e38ed12d2ce4f56f2214dbb64cc5928378a5926c
+  dependencies: []
+- name: scheduler-crossbuilds
+  version: 5e962adab833d838a1f9794855d8764a9073fcbd3c60afbe53d6464bfbe6a668
+  fingerprint: 5e962adab833d838a1f9794855d8764a9073fcbd3c60afbe53d6464bfbe6a668
+  sha1: sha256:4b9753c173b9655a927b4c0fcd20e122ae30eb849a88524a9d1740f1e0b0d827
+  dependencies: []
+- name: smoke-tests
+  version: 2d54215aa3969f705c70afa012cf6e00ec4dcdee6dca07681d01072cc903ba95
+  fingerprint: 2d54215aa3969f705c70afa012cf6e00ec4dcdee6dca07681d01072cc903ba95
+  sha1: sha256:563bc33c59536c114effb0a32c3ca9201f1b6c0bb1d6eba01928ad0c1d634c83
+  dependencies:
+  - golang-1.27-linux
+  - cf-cli-8-linux
+  - scheduler-cf-plugin
