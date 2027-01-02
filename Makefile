@@ -27,6 +27,7 @@ test:
 	./ci/scripts/test-packaging
 	./ci/scripts/test-manifest-vars
 	./ci/scripts/test-testflight-cleanup
+	./ci/scripts/test-testflight-settings
 	./ci/scripts/test-ctl-template
 	./ci/scripts/test-env-template
 	./ci/scripts/test-certificate-templates

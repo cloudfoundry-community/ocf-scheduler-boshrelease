@@ -14,8 +14,12 @@ set -eu
 : ${BOSH_CLIENT_SECRET:?required}
 : ${BOSH_DEPLOYMENT:?required}
 : ${MANIFEST_PATH:?required}
-: ${AWS_ACCESS_KEY:?required}
-: ${AWS_SECRET_KEY:?required}
+# Blobstore keys are optional, because anyone can read the blobs. One key
+# without the other is a mistake in the settings.
+AWS_ACCESS_KEY=${AWS_ACCESS_KEY:-}
+AWS_SECRET_KEY=${AWS_SECRET_KEY:-}
+[[ -z $AWS_ACCESS_KEY ]] || : ${AWS_SECRET_KEY:?required with AWS_ACCESS_KEY}
+[[ -z $AWS_SECRET_KEY ]] || : ${AWS_ACCESS_KEY:?required with AWS_SECRET_KEY}
 DEBUG=${DEBUG:-}
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
@@ -113,7 +117,8 @@ delete_deployment
 header "Creating candidate BOSH release..."
 bosh -n reset-release # in case dev_releases/ is in repo accidentally
 
-cat > config/private.yml <<YAML
+if [[ -n $AWS_ACCESS_KEY ]]; then
+	cat > config/private.yml <<YAML
 ---
 blobstore:
   provider: s3
@@ -121,6 +126,7 @@ blobstore:
     access_key_id: ${AWS_ACCESS_KEY}
     secret_access_key: ${AWS_SECRET_KEY}
 YAML
+fi
 bosh create-release --force
 bosh upload-release --rebase
 
@@ -128,9 +134,11 @@ header "Deploying to ${BOSH_ENVIRONMENT}..."
 release_name=$(bosh int config/final.yml --path /final_name)
 
 header "Choosing cloud-config options"
-vm_type=$(bosh int <(bosh cloud-config) --path /vm_types/0/name)
-disk_type=$(bosh int <(bosh cloud-config) --path /disk_types/0/name)
-network=$(bosh int <(bosh cloud-config) --path /networks/0/name)
+# A director can have named cloud configs only, and then no default one to
+# read. Its settings give the names.
+vm_type=${TESTFLIGHT_VM_TYPE:-$(bosh int <(bosh cloud-config) --path /vm_types/0/name)}
+disk_type=${TESTFLIGHT_DISK_TYPE:-$(bosh int <(bosh cloud-config) --path /disk_types/0/name)}
+network=${TESTFLIGHT_NETWORK:-$(bosh int <(bosh cloud-config) --path /networks/0/name)}
 
 release_final_version=$(spruce json dev_releases/*/index.yml | jq -r ".builds[].version" | sed -e "s%+.*%%")
 release_dev_version="${release_final_version}.latest"
