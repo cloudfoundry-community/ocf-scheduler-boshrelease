@@ -181,11 +181,32 @@ dir_version() {  # dir_version <dir>
   return 1
 }
 
+# True if config/blobs.yml already holds exactly these assets, uploaded.
+is_current() {  # is_current <source> <dir> <version>
+  local src="${1:?}" dir="${2:?}" ver="${3:?}"
+  local blobdir plat name want have
+
+  blobdir=$(source_var "$src" BLOBDIR)
+  want=$(for plat in $(source_var "$src" PLATFORMS); do
+    name=$(asset_name "$src" "$ver" "${plat%%/*}" "${plat##*/}")
+    [[ -f "$dir/$name" ]] || continue
+    echo "${blobdir}/${name} sha256:$(openssl dgst -sha256 "$dir/$name" | awk '{print $NF}')"
+  done | sort)
+  have=$(spruce json config/blobs.yml < /dev/null | jq -r --arg d "${blobdir}/" '
+    to_entries[] | select(.key | startswith($d))
+    | "\(.key) \(if .value.object_id then .value.sha else "not uploaded" end)"' | sort)
+  [[ -n "$want" && "$want" == "$have" ]]
+}
+
 install() {  # install <source> <dir> <version>
   local src="${1:?}" dir="${2:?}" ver="${3:?}"
   local blobdir plat os arch name stale
 
   verify "$src" "$dir" "$ver" || return 1
+  if is_current "$src" "$dir" "$ver"; then
+    echo "already holds ${src} ${ver}, nothing to upload"
+    return 0
+  fi
   blobdir=$(source_var "$src" BLOBDIR)
 
   trap drop_private_yml EXIT
