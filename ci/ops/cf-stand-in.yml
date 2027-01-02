@@ -1,0 +1,43 @@
+---
+# For a director that reaches no Cloud Foundry. Use it in testflight's
+# MANIFEST_OP_PATHS.
+#
+# At startup the scheduler reads the root of the CF API to find the UAA,
+# and stops without an answer. Here nginx gives that answer, on the
+# scheduler's own VM. This shows that the release compiles, deploys, and
+# starts. It does not show that the scheduler works with Cloud Foundry.
+- type: replace
+  path: /releases/-
+  value:
+    name: nginx
+    version: 1.21.6
+    url: https://bosh.io/d/github.com/cloudfoundry-community/nginx-release?v=1.21.6
+    sha1: sha256:f12c44d1eb49629ed65c703f1c81289780d0c5738608597d57ecf93e908a69f5
+
+- type: replace
+  path: /instance_groups/name=ocf-scheduler/jobs/-
+  value:
+    name: nginx
+    release: nginx
+    properties:
+      nginx_conf: |
+        events {}
+        error_log /var/vcap/sys/log/nginx/error.log;
+        http {
+          access_log /var/vcap/sys/log/nginx/access.log;
+          server {
+            listen 127.0.0.1:8081;
+            location = / {
+              default_type application/json;
+              return 200 '{"links":{"self":{"href":"http://127.0.0.1:8081"},"cloud_controller_v3":{"href":"http://127.0.0.1:8081/v3"},"uaa":{"href":"http://127.0.0.1:8081"},"login":{"href":"http://127.0.0.1:8081"}}}';
+            }
+          }
+        }
+
+- type: replace
+  path: /instance_groups/name=ocf-scheduler/jobs/name=scheduler/properties/scheduler/cf/api
+  value: http://127.0.0.1:8081
+
+- type: replace
+  path: /instance_groups/name=ocf-scheduler/jobs/name=scheduler/properties/scheduler/uaa/endpoint
+  value: http://127.0.0.1:8081

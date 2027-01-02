@@ -1,0 +1,118 @@
+#!/bin/bash
+#
+# ci/scripts/test-testflight-settings
+#
+# testflight runs against more than one director. These tests pin which
+# names it deploys with, when it needs blobstore keys, and what the
+# stand-in for the CF API adds to the manifest.
+#
+# Runs offline: a stub bosh on PATH stands in for a director and keeps the
+# manifest it is asked to deploy. `bosh int` goes to the real bosh.
+
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+TESTFLIGHT="${TESTFLIGHT:-${HERE}/testflight}"
+REAL_BOSH="$(command -v bosh)" || { echo "bosh is not installed"; exit 1; }
+fails=0
+
+check() {  # check <description> <expected> <actual>
+  if [[ "$2" == "$3" ]]; then
+    echo "ok   - $1"
+  else
+    echo "FAIL - $1: expected '$2', got '$3'"
+    fails=$((fails + 1))
+  fi
+}
+
+# run_testflight <dir> [NAME=value...]: testflight on a copy of the
+# manifest, with only the named settings. Leaves deployed.yml, calls, out,
+# and the exit status in rc. stdin is empty as in Concourse: spruce reads it.
+run_testflight() {
+  local d=$1; shift
+  mkdir "$d"
+  ( cd "$d" && git init -q . )
+  mkdir -p "$d/stub" "$d/config" "$d/manifests" "$d/ci"
+  cp "$ROOT/manifests/ocf-scheduler.yml" "$d/manifests/"
+  cp -R "$ROOT/ci/ops" "$d/ci/" 2>/dev/null
+  echo "final_name: ocf-scheduler" > "$d/config/final.yml"
+  cat > "$d/stub/bosh" <<EOF
+#!/bin/bash
+[[ "\$1" == int ]] && exec env -u BOSH_CA_CERT "$REAL_BOSH" "\$@"
+echo "\$*" >> "$d/calls"
+case "\$*" in
+  cloud-config)
+    echo '{vm_types: [{name: first-vm}], disk_types: [{name: first-disk}], networks: [{name: first-net}]}' ;;
+  create-release*)
+    mkdir -p dev_releases/ocf-scheduler
+    echo '{builds: {a: {version: 2.4.0+dev.1}}}' > dev_releases/ocf-scheduler/index.yml ;;
+  "-n deploy "*) cp "\$3" "$d/deployed.yml" ;;
+esac
+EOF
+  chmod +x "$d/stub/bosh"
+  ( cd "$d"
+    env -u AWS_ACCESS_KEY -u AWS_SECRET_KEY \
+      PATH="$d/stub:$PATH" CLEANUP_DELAY=0 REPO_ROOT="$d" \
+      BOSH_ENVIRONMENT=https://director.invalid:25555 BOSH_CA_CERT=fake \
+      BOSH_CLIENT=admin BOSH_CLIENT_SECRET=fake BOSH_DEPLOYMENT=test-ci \
+      MANIFEST_PATH=manifests/ocf-scheduler.yml MANIFEST_VARS="--- {}" MANIFEST_OP_PATHS="" \
+      "$@" bash "$TESTFLIGHT" < /dev/null > "$d/out" 2>&1 )
+  echo $? > "$d/rc"
+}
+
+value() { "$REAL_BOSH" int "$1/deployed.yml" --path "$2" 2>/dev/null; }
+
+KEYS=(AWS_ACCESS_KEY=fake AWS_SECRET_KEY=fake)
+NAMES=(TESTFLIGHT_VM_TYPE=my-vm TESTFLIGHT_NETWORK=my-net TESTFLIGHT_DISK_TYPE=my-disk)
+GROUP=/instance_groups/name=ocf-scheduler
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+run_testflight "$tmp/default" "${KEYS[@]}" &
+run_testflight "$tmp/named" "${NAMES[@]}" &
+run_testflight "$tmp/onekey" "${NAMES[@]}" AWS_ACCESS_KEY=fake &
+run_testflight "$tmp/standin" "${NAMES[@]}" MANIFEST_OP_PATHS=ci/ops/cf-stand-in.yml &
+wait
+
+d=$tmp/default
+check "default: passes" "0" "$(cat "$d/rc")"
+check "default: first vm type" "first-vm" "$(value "$d" $GROUP/vm_type)"
+check "default: first network" "first-net" "$(value "$d" $GROUP/networks/0/name)"
+check "default: first disk type" "first-disk" "$(value "$d" $GROUP/persistent_disk_type)"
+check "default: blobstore keys are written" "yes" \
+  "$([[ -f $d/config/private.yml ]] && echo yes || echo no)"
+
+d=$tmp/named
+check "named, no keys: passes" "0" "$(cat "$d/rc")"
+check "named: vm type" "my-vm" "$(value "$d" $GROUP/vm_type)"
+check "named: network" "my-net" "$(value "$d" $GROUP/networks/0/name)"
+check "named: disk type" "my-disk" "$(value "$d" $GROUP/persistent_disk_type)"
+check "named: cloud config is not read" "no" \
+  "$(grep -q '^cloud-config' "$d/calls" 2>/dev/null && echo yes || echo no)"
+check "no keys: no blobstore file" "no" \
+  "$([[ -f $d/config/private.yml ]] && echo yes || echo no)"
+
+check "one key alone is refused" "1" "$(cat "$tmp/onekey/rc")"
+check "one key alone: nothing is deployed" "no" \
+  "$([[ -f $tmp/onekey/deployed.yml ]] && echo yes || echo no)"
+
+d=$tmp/standin
+check "stand-in: passes" "0" "$(cat "$d/rc")"
+check "stand-in: nginx runs beside the scheduler" "nginx" \
+  "$(value "$d" $GROUP/jobs/name=nginx/release)"
+cf=http://127.0.0.1:8081
+check "stand-in: the scheduler asks it" "$cf" \
+  "$(value "$d" $GROUP/jobs/name=scheduler/properties/scheduler/cf/api)"
+check "stand-in: also for UAA" "$cf" \
+  "$(value "$d" $GROUP/jobs/name=scheduler/properties/scheduler/uaa/endpoint)"
+check "stand-in: it names the UAA" "$cf" \
+  "$(value "$d" $GROUP/jobs/name=nginx/properties/nginx_conf \
+     | sed -n "s/.*return 200 '\(.*\)';.*/\1/p" | jq -r .links.uaa.href 2>/dev/null)"
+
+echo
+if (( fails > 0 )); then
+  echo "${fails} failure(s)"
+  exit 1
+fi
+echo "all tests passed"
