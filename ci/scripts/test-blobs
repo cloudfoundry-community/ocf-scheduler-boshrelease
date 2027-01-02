@@ -200,7 +200,7 @@ record_assets() {  # record_assets <box> <version> [<with object ids: yes|no>]
 }
 install_calls() {  # install_calls <box> -> number of bosh calls
   ( cd "$1" && PATH="$1/stub:$PATH" BOSH_CALL_LOG="$1/calls" \
-      AWS_ACCESS_KEY=k AWS_SECRET_KEY=s \
+      AWS_ACCESS_KEY=k AWS_SECRET_KEY=s GIT_NAME=t GIT_EMAIL=t@t \
       "$BLOBS" install ocf-scheduler "$1/in" 2.0.1 ) >/dev/null 2>&1 || echo failed
   grep -c . "$1/calls" 2>/dev/null || true
 }
