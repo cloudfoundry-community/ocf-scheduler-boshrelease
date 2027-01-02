@@ -59,10 +59,11 @@ jobs:
   plan:
   - get: git
   - task: testflight-env
+    tags: (( grab meta.testflight.worker_tags ))
     config:
       platform: linux
       image_resource:
-        type: docker-image
+        type: registry-image
         source:
           repository: genesiscommunity/concourse
       inputs:
@@ -85,10 +86,11 @@ jobs:
   - get: git
     trigger: true
   - task: testflight
+    tags: (( grab meta.testflight.worker_tags ))
     config:
       platform: linux
       image_resource:
-        type: docker-image
+        type: registry-image
         source:
           repository: genesiscommunity/concourse
       inputs:
@@ -102,17 +104,16 @@ jobs:
         BOSH_CA_CERT:         (( grab meta.bosh.ca ))
         BOSH_CLIENT:          (( grab meta.bosh.username ))
         BOSH_CLIENT_SECRET:   (( grab meta.bosh.password ))
-        CREDHUB_URL:          (( grab meta.credhub.url ))
-        CREDHUB_CA_CERT:      (( grab meta.credhub.ca ))
-        CREDHUB_CLIENT:       (( grab meta.credhub.username ))
-        CREDHUB_SECRET:       (( grab meta.credhub.password ))
         BOSH_DEPLOYMENT:      (( concat meta.source "-ci" ))
         TEST_ERRANDS:         ~
         AWS_ACCESS_KEY:       (( grab meta.aws.access ))
         AWS_SECRET_KEY:       (( grab meta.aws.secret ))
         MANIFEST_PATH:        (( concat "manifests/" meta.source ".yml" ))
         MANIFEST_VARS:        "--- {}"
-        MANIFEST_OP_PATHS:    ""
+        MANIFEST_OP_PATHS:    (( grab meta.testflight.op_paths ))
+        TESTFLIGHT_VM_TYPE:   (( grab meta.testflight.vm_type ))
+        TESTFLIGHT_NETWORK:   (( grab meta.testflight.network ))
+        TESTFLIGHT_DISK_TYPE: (( grab meta.testflight.disk_type ))
 
 - name: rc
   public: true
@@ -130,7 +131,7 @@ jobs:
     config:
       platform: linux
       image_resource:
-        type: docker-image
+        type: registry-image
         source:
           repository: genesiscommunity/concourse
       inputs:
@@ -173,7 +174,7 @@ jobs:
     config:
       platform: linux
       image_resource:
-        type: docker-image
+        type: registry-image
         source:
           repository: genesiscommunity/concourse
       inputs:
@@ -216,10 +217,9 @@ jobs:
     params:
       bump: patch
 
-# Same as shipit, minus the testflight -> rc gate. testflight cannot pass in
-# this environment (its manifest needs a Postgres URI and a UAA client the test
-# environment does not provide), and a final release can only be cut where the
-# blobstore credentials resolve -- which is here, not on a workstation.
+# Same as shipit, minus the testflight -> rc gate, for when the test
+# environment is down. A final release can only be cut where the blobstore
+# credentials resolve -- which is here, not on a workstation.
 - name: shipit-manual
   public: false
   serial: true
@@ -233,7 +233,7 @@ jobs:
     config:
       platform: linux
       image_resource:
-        type: docker-image
+        type: registry-image
         source:
           repository: genesiscommunity/concourse
       inputs:
@@ -326,7 +326,7 @@ jobs:
     config:
       platform: linux
       image_resource:
-        type: docker-image
+        type: registry-image
         source:
           repository: genesiscommunity/concourse
       inputs:
@@ -380,7 +380,7 @@ jobs:
     config:
       platform: linux
       image_resource:
-        type: docker-image
+        type: registry-image
         source:
           repository: genesiscommunity/concourse
       inputs:
